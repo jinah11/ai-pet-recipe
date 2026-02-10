@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>맞춤 케어 가이드 - AI Pet Recipe</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo"><a href="index.html">🐾 AI Pet Recipe</a></div>
+            <div class="nav-links">
+                <span id="userGreeting"></span>
+                <a href="profile.html" class="btn-edit">다시 입력하기</a>
+                <a href="#" id="logoutBtn" class="btn-logout">로그아웃</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="result-container">
+        <div class="result-header">
+            <h1 id="petNameTitle"></h1>
+            <p class="result-subtitle">맞춤 케어 가이드</p>
+            <div class="analysis-badge">
+                <span class="badge-icon">✓</span>
+                <span>AI 분석 완료</span>
+            </div>
+        </div>
+
+        <div class="result-content">
+            <!-- 반려견 요약 정보 -->
+            <div class="result-card summary-card">
+                <h2>📋 반려견 정보 요약</h2>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <span class="summary-label">견종</span>
+                        <span class="summary-value" id="summaryBreed"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">나이</span>
+                        <span class="summary-value" id="summaryAge"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">체중</span>
+                        <span class="summary-value" id="summaryWeight"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">활동 수준</span>
+                        <span class="summary-value" id="summaryActivity"></span>
+                    </div>
+                </div>
+                <div id="allergyWarning" class="allergy-warning" style="display: none;">
+                    <strong>⚠️ 알러지 주의:</strong> <span id="allergyText"></span>
+                </div>
+            </div>
+
+            <!-- 건강 특성 분석 -->
+            <div class="result-card">
+                <h2>🏥 건강 특성 분석</h2>
+                <div id="healthAnalysis" class="analysis-content"></div>
+            </div>
+
+            <!-- 추천 식단 -->
+            <div class="result-card">
+                <h2>🍖 추천 식단</h2>
+                <div id="dietRecommendation" class="recommendation-content"></div>
+            </div>
+
+            <!-- 추천 간식 -->
+            <div class="result-card">
+                <h2>🦴 추천 간식</h2>
+                <div id="snackRecommendation" class="recommendation-content"></div>
+            </div>
+
+            <!-- 관리 포인트 -->
+            <div class="result-card">
+                <h2>💡 관리 포인트</h2>
+                <div id="carePoints" class="care-points"></div>
+            </div>
+
+            <!-- 주의사항 -->
+            <div class="result-card warning-card">
+                <h2>⚠️ 주의사항</h2>
+                <div id="warnings" class="warnings-content"></div>
+            </div>
+        </div>
+
+        <div class="result-actions">
+            <button onclick="window.print()" class="btn btn-secondary">결과 인쇄하기</button>
+            <a href="profile.html" class="btn btn-primary">새로운 분석하기</a>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p class="disclaimer">
+                <strong>면책 조항:</strong> 본 서비스는 AI 기반 참고 정보를 제공하며, 수의사의 진료를 대체할 수 없습니다.
+                건강 문제가 있는 경우 반드시 전문 수의사와 상담하시기 바랍니다.
+            </p>
+        </div>
+    </footer>
+
+    <script src="js/app.js"></script>
+    <script>
+        // 로그인 확인
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || sessionStorage.getItem('currentUser') || 'null');
+        const petProfile = JSON.parse(localStorage.getItem('petProfile') || 'null');
+
+        if (!currentUser || !petProfile) {
+            alert('프로필 정보가 없습니다. 다시 입력해주세요.');
+            window.location.href = 'profile.html';
+        } else {
+            document.getElementById('userGreeting').textContent = `${currentUser.name}님`;
+            displayResults(petProfile);
+        }
+
+        // 로그아웃
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            localStorage.removeItem('currentUser');
+            sessionStorage.removeItem('currentUser');
+            alert('로그아웃되었습니다.');
+            window.location.href = 'index.html';
+        });
+
+        function displayResults(profile) {
+            // 제목
+            document.getElementById('petNameTitle').textContent = `${profile.petName}를 위한`;
+
+            // 요약 정보
+            document.getElementById('summaryBreed').textContent = profile.breed;
+            document.getElementById('summaryAge').textContent = `${profile.age}세`;
+            document.getElementById('summaryWeight').textContent = `${profile.weight}kg`;
+
+            const activityLevels = {
+                'low': '낮음',
+                'medium': '보통',
+                'high': '높음'
+            };
+            document.getElementById('summaryActivity').textContent = activityLevels[profile.activityLevel];
+
+            // 알러지 경고
+            if (profile.allergies) {
+                document.getElementById('allergyWarning').style.display = 'block';
+                document.getElementById('allergyText').textContent = profile.allergies;
+            }
+
+            // AI 분석 결과 생성 (데모 버전)
+            generateHealthAnalysis(profile);
+            generateDietRecommendation(profile);
+            generateSnackRecommendation(profile);
+            generateCarePoints(profile);
+            generateWarnings(profile);
+        }
+
+        function generateHealthAnalysis(profile) {
+            const analysis = document.getElementById('healthAnalysis');
+            let content = '<ul class="analysis-list">';
+
+            // 나이에 따른 분석
+            if (profile.age < 2) {
+                content += '<li><strong>성장기:</strong> 적극적인 영양 공급이 필요한 시기입니다. 고단백, 고칼로리 식단을 권장합니다.</li>';
+            } else if (profile.age >= 2 && profile.age < 7) {
+                content += '<li><strong>성견기:</strong> 균형 잡힌 영양소 섭취와 적절한 운동이 중요합니다.</li>';
+            } else {
+                content += '<li><strong>노령기:</strong> 관절 건강과 소화 기능 관리가 필요한 시기입니다. 저칼로리, 고섬유 식단을 권장합니다.</li>';
+            }
+
+            // 체중에 따른 분석
+            if (profile.weight < 5) {
+                content += '<li><strong>소형견:</strong> 작은 알갱이 사료와 빈번한 소량 급여가 적합합니다.</li>';
+            } else if (profile.weight >= 5 && profile.weight < 15) {
+                content += '<li><strong>중형견:</strong> 하루 2회 규칙적인 식사가 권장됩니다.</li>';
+            } else {
+                content += '<li><strong>대형견:</strong> 관절 건강을 위한 글루코사민, 콘드로이틴 함유 식품이 도움됩니다.</li>';
+            }
+
+            // 활동 수준에 따른 분석
+            const activityAnalysis = {
+                'low': '<li><strong>활동량 낮음:</strong> 체중 관리에 주의가 필요합니다. 저칼로리 식단을 추천합니다.</li>',
+                'medium': '<li><strong>활동량 보통:</strong> 현재 체중 유지에 적합한 균형 잡힌 식단이 필요합니다.</li>',
+                'high': '<li><strong>활동량 높음:</strong> 에너지 소비가 많으므로 고단백, 고칼로리 식단이 필요합니다.</li>'
+            };
+            content += activityAnalysis[profile.activityLevel];
+
+            // 건강 이슈
+            if (profile.healthIssues) {
+                content += `<li><strong>건강 상태:</strong> ${profile.healthIssues} - 전문 수의사와 상담하여 맞춤 식단을 구성하세요.</li>`;
+            }
+
+            content += '</ul>';
+            analysis.innerHTML = content;
+        }
+
+        function generateDietRecommendation(profile) {
+            const diet = document.getElementById('dietRecommendation');
+            let content = '<div class="recommendation-grid">';
+
+            // 기본 추천 사료
+            const foodRecommendations = [
+                {
+                    name: '로얄캐닌 ' + (profile.weight < 5 ? '미니' : profile.weight < 15 ? '미디엄' : '맥시'),
+                    description: '균형 잡힌 영양소로 전반적인 건강 관리에 적합',
+                    benefit: '소화율 95% 이상'
+                },
+                {
+                    name: '오리젠 오리지널',
+                    description: '고단백 천연 식단, 곡물 프리',
+                    benefit: '신선육 85% 함유'
+                },
+                {
+                    name: '내츄럴발란스',
+                    description: '저알러지 레시피, 민감한 반려견에게 적합',
+                    benefit: '인공 첨가물 무첨가'
+                }
+            ];
+
+            // 알러지가 있는 경우 필터링
+            let recommendations = foodRecommendations;
+            if (profile.allergies && profile.allergies.includes('곡물')) {
+                content += '<div class="recommendation-note">⚠️ 곡물 알러지가 있으므로 그레인프리 제품을 선택하세요.</div>';
+            }
+            if (profile.allergies && profile.allergies.includes('닭')) {
+                content += '<div class="recommendation-note">⚠️ 닭고기 알러지가 있으므로 양고기, 오리고기, 연어 기반 제품을 선택하세요.</div>';
+            }
+
+            recommendations.forEach(rec => {
+                content += `
+                    <div class="recommendation-item">
+                        <h4>${rec.name}</h4>
+                        <p>${rec.description}</p>
+                        <span class="benefit-badge">${rec.benefit}</span>
+                    </div>
+                `;
+            });
+
+            content += '</div>';
+
+            // 급여량 계산
+            const dailyCalories = calculateDailyCalories(profile);
+            content += `
+                <div class="feeding-guide">
+                    <h4>권장 1일 급여량</h4>
+                    <p><strong>${Math.round(dailyCalories)} kcal</strong> (약 ${Math.round(dailyCalories / 350)} ~ ${Math.round(dailyCalories / 350) + 1} 컵)</p>
+                    <small>* 제품별 칼로리 함량에 따라 조절하세요</small>
+                </div>
+            `;
+
+            diet.innerHTML = content;
+        }
+
+        function calculateDailyCalories(profile) {
+            // RER = 70 * (체중kg)^0.75
+            const rer = 70 * Math.pow(profile.weight, 0.75);
+
+            let multiplier = 1.6; // 기본 성견
+            if (profile.age < 2) multiplier = 2.0; // 성장기
+            if (profile.age >= 7) multiplier = 1.4; // 노령기
+
+            if (profile.activityLevel === 'low') multiplier *= 0.9;
+            if (profile.activityLevel === 'high') multiplier *= 1.2;
+            if (profile.neutered === 'yes') multiplier *= 0.9;
+
+            return rer * multiplier;
+        }
+
+        function generateSnackRecommendation(profile) {
+            const snack = document.getElementById('snackRecommendation');
+            let content = '<div class="snack-grid">';
+
+            const snacks = [
+                { name: '닭가슴살 육포', benefit: '고단백 저지방', caution: profile.allergies && profile.allergies.includes('닭') },
+                { name: '고구마 칩', benefit: '식이섬유 풍부', caution: false },
+                { name: '연어 큐브', benefit: '오메가3 풍부', caution: false },
+                { name: '치즈 스틱', benefit: '칼슘 공급', caution: false },
+                { name: '당근 스틱', benefit: '저칼로리 건강 간식', caution: false }
+            ];
+
+            snacks.forEach(s => {
+                if (!s.caution) {
+                    content += `
+                        <div class="snack-item">
+                            <h4>${s.name}</h4>
+                            <span class="snack-benefit">${s.benefit}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            content += '</div>';
+            content += '<p class="snack-note"><strong>주의:</strong> 간식은 하루 총 칼로리의 10% 이하로 제한하세요.</p>';
+
+            snack.innerHTML = content;
+        }
+
+        function generateCarePoints(profile) {
+            const care = document.getElementById('carePoints');
+            let points = [];
+
+            // 나이별 케어
+            if (profile.age < 2) {
+                points.push('정기적인 예방접종과 건강검진이 필수입니다');
+                points.push('사회화 훈련을 적극적으로 진행하세요');
+            } else if (profile.age >= 7) {
+                points.push('6개월마다 정기 건강검진을 권장합니다');
+                points.push('관절 건강을 위한 보조제를 고려하세요');
+            }
+
+            // 활동 수준별
+            if (profile.activityLevel === 'low') {
+                points.push('실내 활동을 늘려 비만을 예방하세요');
+                points.push('정기적인 체중 측정이 중요합니다');
+            } else if (profile.activityLevel === 'high') {
+                points.push('충분한 수분 섭취를 보장하세요');
+                points.push('운동 후 관절 상태를 체크하세요');
+            }
+
+            // 견종별 특성
+            const breedCare = {
+                '푸들': '정기적인 털 관리와 미용이 필요합니다',
+                '골든리트리버': '귀 청결 관리에 주의하세요',
+                '시바견': '피부 건강 관리가 중요합니다',
+                '비글': '귀 청결과 체중 관리에 신경 쓰세요'
+            };
+
+            if (breedCare[profile.breed]) {
+                points.push(breedCare[profile.breed]);
+            }
+
+            // 일반 케어
+            points.push('신선한 물을 항상 제공하세요');
+            points.push('규칙적인 식사 시간을 유지하세요');
+            points.push('이상 증상 발견 시 즉시 수의사와 상담하세요');
+
+            let content = '<ul class="care-list">';
+            points.forEach(point => {
+                content += `<li>${point}</li>`;
+            });
+            content += '</ul>';
+
+            care.innerHTML = content;
+        }
+
+        function generateWarnings(profile) {
+            const warnings = document.getElementById('warnings');
+            let content = '<ul class="warning-list">';
+
+            // 공통 주의사항
+            content += '<li>초콜릿, 포도, 양파, 마늘 등은 반려견에게 독성이 있으므로 절대 급여하지 마세요</li>';
+            content += '<li>사람 음식은 염분과 당분이 높아 반려견 건강에 해로울 수 있습니다</li>';
+
+            if (profile.weight < 5) {
+                content += '<li>소형견은 저혈당 위험이 있으니 규칙적인 식사가 중요합니다</li>';
+            }
+
+            if (profile.age >= 7) {
+                content += '<li>노령견은 치아 건강이 중요하므로 정기적인 치과 검진을 받으세요</li>';
+            }
+
+            if (profile.allergies) {
+                content += `<li>알러지 증상(가려움, 설사, 구토 등) 발생 시 즉시 급여를 중단하고 수의사와 상담하세요</li>`;
+            }
+
+            content += '<li>급격한 사료 변경은 소화 장애를 일으킬 수 있으니 1-2주에 걸쳐 서서히 바꾸세요</li>';
+            content += '<li>본 가이드는 참고용이며, 전문 수의사의 진단과 처방을 우선으로 하세요</li>';
+
+            content += '</ul>';
+            warnings.innerHTML = content;
+        }
+    </script>
+</body>
+</html>
